@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online bestellen</title>
+<meta name="description" content="Hamburger, Pizza und Döner online bestellen.">
+<style>
+  :root{
+    --bg:#F6F7FB; --panel:#fff; --ink:#10142B; --ink-soft:#4B5170;
+    --line:#DFE2EE; --accent:#2F5CFF; --accent-ink:#0E2BB0; --danger:#b42318;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px;}
+  header{background:var(--ink);color:#fff;padding:22px 0;}
+  header h1{margin:0;font-size:24px;letter-spacing:-.01em;}
+  header p{margin:4px 0 0;color:#9AA0C6;font-size:14px;}
+  main{padding:36px 0 60px;}
+  .grid{display:grid;grid-template-columns:1.4fr .8fr;gap:24px;align-items:start;}
+  h2{font-size:22px;margin:0 0 18px;}
+  .menu{display:grid;gap:14px;}
+  .item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:16px;}
+  .item h3{margin:0 0 5px;font-size:18px;}
+  .item p{margin:0;font-size:14px;color:var(--ink-soft);}
+  .item .right{text-align:right;flex-shrink:0;}
+  .price{display:block;font-weight:700;color:var(--accent-ink);margin-bottom:8px;}
+  button{font:inherit;cursor:pointer;}
+  .add{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:10px 14px;font-weight:600;}
+  .add:hover{background:var(--accent-ink);}
+  .cart{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;position:sticky;top:20px;}
+  .cart h2{font-size:20px;margin-bottom:14px;}
+  .empty{color:var(--ink-soft);font-size:14px;padding:10px 0 16px;}
+  .line{border-bottom:1px solid var(--line);padding:12px 0;}
+  .line-top{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:14px;}
+  .ctrl{display:flex;align-items:center;gap:8px;margin-top:8px;}
+  .qty{width:28px;height:28px;border:1px solid var(--line);background:var(--bg);border-radius:7px;font-weight:700;}
+  .remove{margin-left:auto;border:0;background:none;color:var(--danger);font-size:12px;}
+  .sum{display:flex;justify-content:space-between;font-size:14px;margin:8px 0;color:var(--ink-soft);}
+  .sum.total{border-top:2px solid var(--ink);padding-top:14px;margin-top:12px;font-size:17px;font-weight:700;color:var(--ink);}
+  .go{width:100%;margin-top:14px;border:0;background:var(--ink);color:#fff;padding:14px;border-radius:9px;font-weight:700;font-size:15px;}
+  .go:hover{background:var(--accent-ink);}
+  .go:disabled{opacity:.6;cursor:wait;}
+
+  .overlay{display:none;position:fixed;inset:0;background:rgba(16,20,43,.6);z-index:100;align-items:center;justify-content:center;padding:20px;overflow:auto;}
+  .overlay.open{display:flex;}
+  .modal{background:#fff;border-radius:16px;max-width:600px;width:100%;padding:28px;position:relative;margin:auto;}
+  .modal h2{margin-bottom:6px;}
+  .modal .intro{color:var(--ink-soft);font-size:14px;margin:0 0 20px;}
+  .close{position:absolute;right:14px;top:14px;width:34px;height:34px;border:0;border-radius:8px;background:var(--bg);font-size:16px;}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-size:13px;font-weight:600;}
+  .field input,.field textarea{border:1.5px solid var(--line);border-radius:9px;padding:11px 12px;font:inherit;font-size:14px;background:#fcfdff;}
+  .field textarea{resize:vertical;min-height:70px;}
+  .field input:focus,.field textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,92,255,.14);}
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .choice label{border:1.5px solid var(--line);border-radius:9px;padding:12px;cursor:pointer;font-size:14px;font-weight:400;}
+  .choice input{margin-right:8px;}
+  .summary{background:var(--bg);border-radius:10px;padding:12px 14px;margin:6px 0 16px;font-size:14px;}
+  .summary .sum{color:var(--ink);margin:5px 0;}
+  .error{color:var(--danger);font-size:14px;font-weight:600;margin:12px 0 0;text-align:center;min-height:1em;}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
+  footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);font-size:13px;text-align:center;}
+
+  @media(max-width:820px){
+    .grid{grid-template-columns:1fr;}
+    .cart{position:static;}
+  }
+  @media(max-width:600px){
+    .fgrid,.choice{grid-template-columns:1fr;}
+    .field.full{grid-column:auto;}
+    .modal{padding:24px 18px;}
+    .item{flex-direction:column;align-items:flex-start;}
+    .item .right{text-align:left;display:flex;align-items:center;gap:14px;}
+    .price{margin:0;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Online bestellen</h1>
+    <p>Gerichte auswählen, in den Warenkorb legen und sicher bezahlen.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+
+    <section>
+      <h2>Speisekarte</h2>
+      <div class="menu">
+        <div class="item">
+          <div>
+            <h3>Hamburger</h3>
+            <p>Rindfleisch, Salat, Tomate und Burgersoße im Brötchen.</p>
+          </div>
+          <div class="right">
+            <span class="price">8,50 €</span>
+            <button class="add" onclick="addToCart('hamburger')">In den Warenkorb</button>
+          </div>
+        </div>
+
+        <div class="item">
+          <div>
+            <h3>Pizza</h3>
+            <p>Tomatensoße, Mozzarella und italienische Kräuter.</p>
+          </div>
+          <div class="right">
+            <span class="price">9,00 €</span>
+            <button class="add" onclick="addToCart('pizza')">In den Warenkorb</button>
+          </div>
+        </div>
+
+        <div class="item">
+          <div>
+            <h3>Döner</h3>
+            <p>Fleisch, Salat und Soße im Fladenbrot.</p>
+          </div>
+          <div class="right">
+            <span class="price">7,50 €</span>
+            <button class="add" onclick="addToCart('doener')">In den Warenkorb</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="cart">
+      <h2>Warenkorb</h2>
+      <div id="cartItems"></div>
+      <div class="sum total"><span>Zwischensumme</span><span id="cartTotal">0,00 €</span></div>
+      <button class="go" onclick="openCheckout()">Zur Kasse</button>
+    </aside>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">© <span id="year"></span> · Online-Bestellung</div>
+</footer>
+
+<!-- KASSE -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <button class="close" onclick="closeCheckout()" aria-label="Schließen">✕</button>
+    <h2>Zur Kasse</h2>
+    <p class="intro">Gib deine Daten ein. Danach wirst du sicher zu Stripe weitergeleitet.</p>
+
+    <form id="checkoutForm" onsubmit="startCheckout(event)">
+      <div class="fgrid">
+        <div class="field">
+          <label for="name">Vor- und Nachname *</label>
+          <input id="name" name="name" required autocomplete="name" maxlength="80">
+        </div>
+        <div class="field">
+          <label for="phone">Telefon *</label>
+          <input id="phone" name="phone" type="tel" required autocomplete="tel" maxlength="30">
+        </div>
+
+        <div class="field full">
+          <label>Bestellart *</label>
+          <div class="choice">
+            <label><input type="radio" name="orderType" value="delivery" checked onchange="toggleAddress()">Lieferung</label>
+            <label><input type="radio" name="orderType" value="pickup" onchange="toggleAddress()">Abholung</label>
+          </div>
+        </div>
+
+        <div id="addressFields" class="field full">
+          <div class="fgrid">
+            <div class="field">
+              <label for="street">Straße *</label>
+              <input id="street" name="street" autocomplete="address-line1" maxlength="80" required>
+            </div>
+            <div class="field">
+              <label for="houseNumber">Hausnummer *</label>
+              <input id="houseNumber" name="houseNumber" maxlength="10" required>
+            </div>
+            <div class="field">
+              <label for="zip">PLZ *</label>
+              <input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" required>
+            </div>
+            <div class="field">
+              <label for="city">Ort *</label>
+              <input id="city" name="city" autocomplete="address-level2" maxlength="60" required>
+            </div>
+          </div>
+        </div>
+
+        <div class="field full">
+          <label for="note">Hinweis zur Bestellung (optional)</label>
+          <textarea id="note" name="note" maxlength="300" placeholder="z. B. ohne Zwiebeln, bitte klingeln ..."></textarea>
+        </div>
+      </div>
+
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <div class="summary">
+        <div class="sum"><span>Zwischensumme</span><strong id="subtotal">0,00 €</strong></div>
+        <div class="sum"><span>Lieferung</span><strong id="delivery">0,00 €</strong></div>
+        <div class="sum"><span>Gesamt</span><strong id="grand">0,00 €</strong></div>
+      </div>
+
+      <button class="go" id="submitBtn" type="submit">Weiter zu Stripe</button>
+      <p class="error" id="error" role="alert"></p>
+    </form>
+  </div>
+</div>
+
+<script>
+  /* Produkte: Preise hier dienen nur der Anzeige.
+     Maßgeblich sind später die Preise im Backend (Netlify Function). */
+  const PRODUCTS = {
+    hamburger: { name: 'Hamburger', price: 8.50 },
+    pizza:     { name: 'Pizza',     price: 9.00 },
+    doener:    { name: 'Döner',     price: 7.50 }
+  };
+  const DELIVERY_FEE = 2.50;
+  const FREE_DELIVERY_FROM = 30;
+
+  // Relativer Pfad: keine feste Adresse und keine Schlüssel im Code nötig
+  const CHECKOUT_ENDPOINT = '/.netlify/functions/create-checkout';
+
+  const fmt = n => n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+
+  let cart = {}; // { productId: menge }
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  function addToCart(id){
+    cart[id] = (cart[id] || 0) + 1;
+    renderCart();
+  }
+  function changeQty(id, delta){
+    cart[id] = (cart[id] || 0) + delta;
+    if(cart[id] <= 0) delete cart[id];
+    renderCart();
+  }
+  function removeItem(id){
+    delete cart[id];
+    renderCart();
+  }
+
+  function subtotal(){
+    return Object.entries(cart).reduce((s,[id,q]) => s + PRODUCTS[id].price * q, 0);
+  }
+  function currentType(){
+    return document.querySelector('input[name="orderType"]:checked').value;
+  }
+  function deliveryCost(){
+    const sub = subtotal();
+    return currentType() === 'delivery' && sub > 0 && sub < FREE_DELIVERY_FROM ? DELIVERY_FEE : 0;
+  }
+
+  function renderCart(){
+    const box = document.getElementById('cartItems');
+    const ids = Object.keys(cart);
+
+    if(ids.length === 0){
+      box.innerHTML = '<div class="empty">Dein Warenkorb ist leer.</div>';
+    } else {
+      box.innerHTML = ids.map(id => `
+        <div class="line">
+          <div class="line-top">
+            <span>${esc(PRODUCTS[id].name)}</span>
+            <span>${fmt(PRODUCTS[id].price * cart[id])}</span>
+          </div>
+          <div class="ctrl">
+            <button class="qty" onclick="changeQty('${id}',-1)" aria-label="Weniger">−</button>
+            <span>${cart[id]}</span>
+            <button class="qty" onclick="changeQty('${id}',1)" aria-label="Mehr">+</button>
+            <button class="remove" onclick="removeItem('${id}')">Entfernen</button>
+          </div>
+        </div>`).join('');
+    }
+
+    document.getElementById('cartTotal').textContent = fmt(subtotal());
+    updateSummary();
+  }
+
+  function updateSummary(){
+    const sub = subtotal(), del = deliveryCost();
+    document.getElementById('subtotal').textContent = fmt(sub);
+    document.getElementById('delivery').textContent = fmt(del);
+    document.getElementById('grand').textContent = fmt(sub + del);
+  }
+
+  function openCheckout(){
+    if(Object.keys(cart).length === 0){ alert('Dein Warenkorb ist leer.'); return; }
+    document.getElementById('error').textContent = '';
+    toggleAddress();
+    document.getElementById('overlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeCheckout(){
+    document.getElementById('overlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('overlay').addEventListener('click', e => {
+    if(e.target.id === 'overlay') closeCheckout();
+  });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeCheckout(); });
+
+  function toggleAddress(){
+    const pickup = currentType() === 'pickup';
+    document.getElementById('addressFields').style.display = pickup ? 'none' : 'block';
+    ['street','houseNumber','zip','city'].forEach(id => {
+      document.getElementById(id).required = !pickup;
+    });
+    updateSummary();
+  }
+
+  async function startCheckout(event){
+    event.preventDefault();
+    const err = document.getElementById('error');
+    const btn = document.getElementById('submitBtn');
+    err.textContent = '';
+
+    if(Object.keys(cart).length === 0){ err.textContent = 'Dein Warenkorb ist leer.'; return; }
+
+    const f = new FormData(document.getElementById('checkoutForm'));
+    const orderType = f.get('orderType');
+    const delivery = orderType === 'delivery';
+
+    // Es werden nur Produkt-IDs und Mengen gesendet, keine Preise.
+    const payload = {
+      items: Object.entries(cart).map(([id, quantity]) => ({ id, quantity })),
+      customer: {
+        name: f.get('name'),
+        phone: f.get('phone'),
+        orderType,
+        street: delivery ? f.get('street') : '',
+        houseNumber: delivery ? f.get('houseNumber') : '',
+        zip: delivery ? f.get('zip') : '',
+        city: delivery ? f.get('city') : '',
+        note: f.get('note') || ''
+      },
+      website: f.get('website') // Spam-Falle, muss leer bleiben
+    };
+
+    btn.disabled = true;
+    btn.textContent = 'Stripe wird geöffnet …';
+
+    try{
+      const res = await fetch(CHECKOUT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok || !data.url) throw new Error(data.error || 'Die Zahlung konnte nicht gestartet werden.');
+      window.location.href = data.url;
+    }catch(e){
+      err.textContent = e.message || 'Die Zahlung konnte nicht gestartet werden. Bitte versuche es erneut.';
+      btn.disabled = false;
+      btn.textContent = 'Weiter zu Stripe';
+    }
+  }
+
+  renderCart();
+</script>
+</body>
+</html>
