@@ -10,16 +10,41 @@ const DELIVERY_FEE_CENTS = 250;
 const FREE_DELIVERY_FROM_CENTS = 3000;
 const MAX_QTY_PER_ITEM = 20;
 
-const json = (statusCode, body) => ({
-  statusCode,
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body)
-});
+// Seiten, die diese Function aufrufen dürfen
+const MAIN_SITE = 'https://senolwebdesign.de';
+const ALLOWED_ORIGINS = [
+  MAIN_SITE,
+  'https://www.senolwebdesign.de',
+  'https://bestellsystem-uqbl.netlify.app'
+];
 
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
 
 exports.handler = async (event) => {
+  const requestOrigin = event.headers.origin || event.headers.Origin || '';
+  const allowed = ALLOWED_ORIGINS.includes(requestOrigin);
+  const siteUrl = allowed ? requestOrigin : MAIN_SITE;
+
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': siteUrl,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Vary': 'Origin'
+  };
+  const json = (statusCode, body) => ({
+    statusCode,
+    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+    body: JSON.stringify(body)
+  });
+
+  // Vorabfrage des Browsers (CORS)
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 204, headers: corsHeaders, body: '' };
+  }
   if (event.httpMethod !== 'POST') return json(405, { error: 'Methode nicht erlaubt.' });
+
+  // Anfragen von fremden Seiten ablehnen
+  if (requestOrigin && !allowed) return json(403, { error: 'Anfrage nicht erlaubt.' });
 
   if (!process.env.STRIPE_SECRET_KEY) {
     return json(500, { error: 'Zahlung ist noch nicht eingerichtet.' });
@@ -92,15 +117,14 @@ exports.handler = async (event) => {
     });
   }
 
-  const baseUrl = process.env.URL || event.headers.origin || '';
-
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items,
-      success_url: baseUrl + '/erfolg.html',
-      cancel_url: baseUrl + '/abbruch.html',
+      // Zurück auf die Seite, von der die Bestellung kam (GitHub Pages bzw. Domain)
+      success_url: siteUrl + '/erfolg.html',
+      cancel_url: siteUrl + '/abbruch.html',
       metadata: {
         name: customer.name,
         phone: customer.phone,
