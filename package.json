@@ -1,0 +1,10 @@
+{
+  "name": "bestellsystem",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Online-Bestellsystem mit Stripe und Neon",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "stripe": "^18.0.0"
+  }
+}
